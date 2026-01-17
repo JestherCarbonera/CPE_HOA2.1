@@ -1,0 +1,33 @@
+---
+- name: Install UFW
+  apt:
+    name: ufw
+    state: present
+
+- name: Set Default Policy to Deny Incoming
+  ufw:
+    direction: incoming
+    policy: deny
+
+- name: Allow SSH with Rate Limiting
+  ufw:
+    rule: limit 
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ allowed_ports }}"
+
+- name: Enable UFW
+  ufw:
+    state: enabled
+
+- name: Panic Mode 
+  ansible.builtin.shell: |
+    ufw default deny incoming
+    ufw default deny outgoing
+    ufw deny proto icmp
+    ufw deny 22/tcp
+  when: panic_mode
+
+- name: Echo request (deny)
+  ansible.builtin.command: iptables -I INPUT -p icmp --icmp-type echo-request -j DROP
+  when: panic_mode
